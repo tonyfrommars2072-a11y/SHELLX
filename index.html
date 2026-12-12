@@ -636,14 +636,26 @@ let DEFAULT_API_KEYS = [
   { key: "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", date: "2026-12-12 12:00", active: true },
   { key: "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", date: "2026-12-12 12:00", active: true },
   { key: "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", date: "2026-12-12 12:00", active: true },
-  { key: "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", date: "2026-12-12 12:00", active: true }
+  { key: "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", date: "2026-12-12 12:00", active: true },
+  { key: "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", date: "2026-12-12 12:00", active: true },
+  { key: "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", date: "2026-12-12 12:00", active: true },
+  { key: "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", date: "2026-12-12 12:00", active: true }
 ];
 
 const nowStamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
 function getStoredApiKeys() {
   const saved = load('shellx_api_keys_v2', null);
   if (!Array.isArray(saved)) return DEFAULT_API_KEYS.slice();
-  return saved.map(k => typeof k === 'string' ? { key: k, date: nowStamp(), active: true } : k);
+  const list = saved.map(k => typeof k === 'string' ? { key: k, date: nowStamp(), active: true } : k);
+  // Built-in keys added in an update are offered once to existing users; keys they deleted stay deleted.
+  const seen = load('shellx_defaults_seen', null) || DEFAULT_API_KEYS.slice(0, 5).map(d => d.key);
+  const fresh = DEFAULT_API_KEYS.filter(d => !seen.includes(d.key));
+  if (fresh.length) {
+    fresh.filter(d => !list.some(k => k.key === d.key)).forEach(d => list.push({ ...d }));
+    store('shellx_defaults_seen', DEFAULT_API_KEYS.map(d => d.key));
+    saveApiKeys(list);
+  }
+  return list;
 }
 const saveApiKeys = keys => store('shellx_api_keys_v2', keys);
 const failedKeys = new Set();
